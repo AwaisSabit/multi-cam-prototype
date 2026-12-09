@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multicam Studio</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 24px; }
+  a { color: #7fd4ff; }
+  .box { max-width: 560px; margin: 0 auto; text-align: center; }
+  img.qr { background: #fff; padding: 12px; border-radius: 8px; margin: 16px 0; }
+  code { background: #222; padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  .btn { display: inline-block; margin: 8px 6px; padding: 12px 20px; border-radius: 8px;
+         background: #e33; color: #fff; text-decoration: none; font-weight: bold; }
+  .btn.cam { background: #2a7; }
+  ul { list-style: none; padding: 0; }
+  li { background: #222; margin: 6px 0; padding: 10px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🎬 Multicam Studio</h1>
+  <p>Several phones on this WiFi become cinema cameras. One phone directs them all.</p>
+  <p>Join from a phone by scanning this code or opening:</p>
+  <img class="qr" src="/qr.png" alt="QR code to join the studio" width="220" height="220">
+  <p><code>{{ join_url }}</code></p>
+  <p>
+    <a class="btn cam" href="/camera">Join as a camera</a>
+    <a class="btn" href="/director">Open the director</a>
+  </p>
+  <h2>Connected cameras</h2>
+  <ul id="camera-list"><li>No cameras yet — open /camera on a phone.</li></ul>
+  <p><small>Prototype 0.1.0 — video previews travel phone to phone; the server only relays signals and controls.</small></p>
+</div>
+<script src="/static/js/landing.js"></script>
+</body>
+</html>

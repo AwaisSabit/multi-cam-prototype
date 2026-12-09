@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera — Multicam Studio</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #000; color: #eee; margin: 0; padding: 12px; }
+  video { width: 100%; max-height: 60vh; background: #111; border-radius: 8px; }
+  .row { margin: 10px 0; }
+  input, button { font-size: 16px; padding: 10px 14px; border-radius: 8px; border: none; }
+  input { width: 60%; }
+  button { background: #2a7; color: #fff; font-weight: bold; }
+  button.rec { background: #e33; }
+  #status { font-weight: bold; }
+  #clap-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #download { display: none; margin-top: 10px; }
+  #download a { color: #7fd4ff; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="clap-flash"></div>
+<h2>📷 Camera</h2>
+<div class="row">
+  <input id="cam-name" type="text" placeholder="Camera name, e.g. Cam A" maxlength="40">
+  <button id="join-btn">Join studio</button>
+</div>
+<video id="preview" autoplay muted playsinline></video>
+<div class="row">Status: <span id="status">Not joined yet.</span></div>
+<div class="row">
+  <button id="rec-btn" class="rec" disabled>● Start recording</button>
+  <button id="flash-btn" disabled>Flash: off</button>
+</div>
+<div id="download">Your clip is ready: <a id="download-link" href="#">Download recording</a></div>
+<p><small>Recording stays on this phone in full quality. Only a small preview goes to the director.</small></p>
+<script src="/static/js/socket.io.min.js"></script>
+<script src="/static/js/camera.js"></script>
+</body>
+</html>
