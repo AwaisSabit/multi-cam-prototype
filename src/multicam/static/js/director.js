@@ -120,6 +120,43 @@ function setProgram(cameraId) {
   Object.keys(pcs).forEach((id) => updateCard(id));
 }
 
+const recordAllBtn = document.getElementById("record-all");
+const stopAllBtn = document.getElementById("stop-all");
+const clapBtn = document.getElementById("clap-btn");
+const timerEl = document.getElementById("timer");
+
+let recordStartedAt = null;
+let timerInterval = null;
+
+recordAllBtn.addEventListener("click", () => {
+  socket.emit("control", { command: "start_recording", target: "all" });
+  recordStartedAt = Date.now();
+  timerEl.textContent = "00:00";
+  clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimer, 1000);
+  statusEl.textContent = "Recording on all cameras…";
+});
+
+stopAllBtn.addEventListener("click", () => {
+  socket.emit("control", { command: "stop_recording", target: "all" });
+  clearInterval(timerInterval);
+  recordStartedAt = null;
+  statusEl.textContent = "Stopped. Clips are saving on each camera phone.";
+});
+
+clapBtn.addEventListener("click", () => {
+  socket.emit("control", { command: "clap", target: "all" });
+  statusEl.textContent = "Clap cue sent — every camera screen flashed at once.";
+});
+
+function updateTimer() {
+  if (!recordStartedAt) return;
+  const seconds = Math.floor((Date.now() - recordStartedAt) / 1000);
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+  timerEl.textContent = mm + ":" + ss;
+}
+
 function removeCamera(cameraId) {
   if (pcs[cameraId]) { try { pcs[cameraId].close(); } catch (e) {} delete pcs[cameraId]; }
   delete streams[cameraId];

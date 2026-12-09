@@ -57,6 +57,9 @@ joinBtn.addEventListener("click", async () => {
   // A director arrived: open a peer connection and send them our preview.
   socket.on("director_joined", (msg) => startStreamTo(msg.director_id));
 
+  // Commands from the director: record, stop, flash, clap.
+  socket.on("control", (msg) => handleControl(msg.command));
+
   // Answers and ICE candidates coming back from a director.
   socket.on("signal", async (msg) => {
     const pc = pcs[msg.from];
@@ -97,4 +100,30 @@ async function startStreamTo(directorId) {
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   socket.emit("signal", { to: directorId, data: { type: "offer", sdp: pc.localDescription } });
+}
+
+// One entry point for every director command. The recording, flash and
+// clap actions themselves live in the functions below.
+function handleControl(command) {
+  if (command === "start_recording") startRecording();
+  else if (command === "stop_recording") stopRecording();
+  else if (command === "flash_on") setFlash(true);
+  else if (command === "flash_off") setFlash(false);
+  else if (command === "clap") doClap();
+}
+
+function startRecording() {
+  setStatus("Recording… (local recording starts in the next step)");
+}
+
+function stopRecording() {
+  setStatus("Joined as “" + cameraName + "”. Ready.");
+}
+
+function setFlash(on) {
+  setStatus("Flash " + (on ? "on" : "off") + " requested (flash control comes next).");
+}
+
+function doClap() {
+  setStatus("Clap cue received (screen flash comes next).");
 }
