@@ -7,6 +7,10 @@ let videoTrack = null;
 let cameraName = "";
 let joined = false;
 let pcs = {}; // director id -> RTCPeerConnection
+let mediaRecorder = null;
+let recordChunks = [];
+let recording = false;
+let timeOffsetMs = 0; // server time minus this phone's time; set by time sync
 
 // A public STUN server is only a fallback for finding our own address;
 // on the same WiFi the phones reach each other directly.
@@ -20,6 +24,12 @@ const joinBtn = document.getElementById("join-btn");
 const nameInput = document.getElementById("cam-name");
 const recBtn = document.getElementById("rec-btn");
 const flashBtn = document.getElementById("flash-btn");
+
+// The red button also works on its own, for testing one phone alone.
+recBtn.addEventListener("click", () => {
+  if (recording) stopRecording();
+  else startRecording();
+});
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -113,11 +123,76 @@ function handleControl(command) {
 }
 
 function startRecording() {
-  setStatus("Recording… (local recording starts in the next step)");
+  if (recording || !localStream) return;
+  const mimeType = pickMimeType();
+  recordChunks = [];
+  try {
+    mediaRecorder = new MediaRecorder(localStream, {
+      mimeType: mimeType,
+      videoBitsPerSecond: 8000000,
+    });
+  } catch (err) {
+    setStatus("This browser cannot record video: " + err.message);
+    return;
+  }
+  mediaRecorder.ondataavailable = (event) => {
+    if (event.data && event.data.size) recordChunks.push(event.data);
+  };
+  mediaRecorder.onstop = saveRecording;
+  mediaRecorder.start(1000);
+  recording = true;
+  recBtn.textContent = "■ Stop recording";
+  setStatus("● Recording locally in full quality…");
+  if (socket) socket.emit("camera_status", { recording: true });
 }
 
 function stopRecording() {
-  setStatus("Joined as “" + cameraName + "”. Ready.");
+  if (!recording || !mediaRecorder) return;
+  mediaRecorder.stop();
+  recording = false;
+  recBtn.textContent = "● Start recording";
+  setStatus("Saving the clip on this phone…");
+  if (socket) socket.emit("camera_status", { recording: false });
+}
+
+// Called when the recorder stops: turn the chunks into a file the
+// user can save on this phone. The filename carries the synced time,
+// so clips from every phone line up in editing.
+function saveRecording() {
+  const type = (mediaRecorder && mediaRecorder.mimeType) || "video/webm";
+  const blob = new Blob(recordChunks, { type: type });
+  const url = URL.createObjectURL(blob);
+  const link = document.getElementById("download-link");
+  const ext = type.indexOf("mp4") !== -1 ? "mp4" : "webm";
+  link.href = url;
+  link.download = recordingFilename(cameraName, Date.now() + timeOffsetMs, ext);
+  document.getElementById("download").style.display = "block";
+  setStatus("Clip saved — tap “Download recording” to keep it on this phone.");
+}
+
+function pickMimeType() {
+  const candidates = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+    "video/mp4",
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (MediaRecorder.isTypeSupported(candidate)) return candidate;
+    } catch (e) {}
+  }
+  return "";
+}
+
+// Same naming as the server helper: multicam_<name>_<YYYYMMDD-HHMMSS>.<ext>
+function recordingFilename(name, syncedMs, ext) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "camera";
+  const d = new Date(syncedMs);
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+    "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+  return "multicam_" + slug + "_" + stamp + "." + ext;
 }
 
 function setFlash(on) {
