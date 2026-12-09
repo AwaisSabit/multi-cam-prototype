@@ -195,9 +195,23 @@ function recordingFilename(name, syncedMs, ext) {
   return "multicam_" + slug + "_" + stamp + "." + ext;
 }
 
-function setFlash(on) {
-  setStatus("Flash " + (on ? "on" : "off") + " requested (flash control comes next).");
+let flashOn = false;
+
+// The phone's torch, where the browser allows it (Android Chrome does;
+// most other browsers refuse, and we say so instead of failing silently).
+async function setFlash(on) {
+  flashOn = on;
+  flashBtn.textContent = "Flash: " + (on ? "on" : "off");
+  if (!videoTrack) return;
+  try {
+    await videoTrack.applyConstraints({ advanced: [{ torch: on }] });
+    setStatus("Flash " + (on ? "on" : "off") + ".");
+  } catch (err) {
+    setStatus("This phone's browser does not allow torch control (" + err.name + ").");
+  }
 }
+
+flashBtn.addEventListener("click", () => setFlash(!flashOn));
 
 function doClap() {
   setStatus("Clap cue received (screen flash comes next).");
