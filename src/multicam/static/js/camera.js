@@ -35,9 +35,33 @@ function setStatus(text) {
   statusEl.textContent = text;
 }
 
+// Learn the server's clock: ask /api/time five times, take the middle
+// offset. Recording filenames then use server time, so clips from
+// every phone sort together and line up in editing.
+async function syncTime() {
+  const offsets = [];
+  for (let i = 0; i < 5; i++) {
+    try {
+      const before = Date.now();
+      const res = await fetch("/api/time");
+      const data = await res.json();
+      const after = Date.now();
+      offsets.push(data.server_time_ms + (after - before) / 2 - after);
+    } catch (e) {
+      // One failed probe is fine; the others still count.
+    }
+  }
+  if (offsets.length) {
+    offsets.sort((a, b) => a - b);
+    timeOffsetMs = offsets[Math.floor(offsets.length / 2)];
+  }
+}
+
 joinBtn.addEventListener("click", async () => {
   if (joined) return;
   cameraName = nameInput.value.trim() || "Camera";
+  setStatus("Syncing the clock with the studio…");
+  await syncTime();
   setStatus("Opening the back camera…");
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
