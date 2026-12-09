@@ -213,6 +213,29 @@ async function setFlash(on) {
 
 flashBtn.addEventListener("click", () => setFlash(!flashOn));
 
+// The clap: every camera screen flashes white and beeps at the same
+// moment. In editing, line up the flash (or the beep in the audio) and
+// every angle is in sync — the poor man's clapperboard.
 function doClap() {
-  setStatus("Clap cue received (screen flash comes next).");
+  const flash = document.getElementById("clap-flash");
+  flash.style.transition = "none";
+  flash.style.opacity = "1";
+  requestAnimationFrame(() => {
+    flash.style.transition = "opacity 0.4s";
+    flash.style.opacity = "0";
+  });
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 1200;
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch (e) {
+    // No audio, the white flash alone still marks the sync point.
+  }
+  setStatus("👏 Clap cue — flash marked in your recording.");
 }
