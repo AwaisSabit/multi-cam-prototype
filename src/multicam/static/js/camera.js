@@ -86,10 +86,23 @@ joinBtn.addEventListener("click", async () => {
       flashBtn.disabled = false;
     });
   });
-  socket.on("disconnect", () => setStatus("Lost connection to the studio — check WiFi."));
+  socket.on("disconnect", () => {
+    setStatus("Lost connection to the studio — check WiFi.");
+    Object.values(pcs).forEach((pc) => { try { pc.close(); } catch (e) {} });
+    pcs = {};
+  });
 
   // A director arrived: open a peer connection and send them our preview.
   socket.on("director_joined", (msg) => startStreamTo(msg.director_id));
+
+  // A director left: close that peer connection so nothing streams nowhere.
+  socket.on("director_left", (msg) => {
+    const pc = pcs[msg.director_id];
+    if (pc) {
+      try { pc.close(); } catch (e) {}
+      delete pcs[msg.director_id];
+    }
+  });
 
   // Commands from the director: record, stop, flash, clap.
   socket.on("control", (msg) => handleControl(msg.command));

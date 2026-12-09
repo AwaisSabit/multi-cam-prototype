@@ -150,9 +150,12 @@ def create_app():
     def on_disconnect():
         sid = request.sid
         was_camera = state.cameras.pop(sid, None) is not None
+        was_director = sid in state.directors
         state.directors.discard(sid)
         if was_camera:
             socketio.emit("camera_left", {"camera_id": sid}, to="directors")
             socketio.emit("camera_list", {"cameras": state.camera_list()}, to="directors")
+        if was_director:
+            socketio.emit("director_left", {"director_id": sid}, to="cameras")
 
     return app, socketio
