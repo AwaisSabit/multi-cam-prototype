@@ -1,11 +1,18 @@
-// Camera page: join the studio, open the back camera, show the preview.
-// Streaming to the director and recording come in later steps.
+// Camera page: join the studio, open the back camera, show the preview,
+// and stream a small preview to each director over WebRTC.
 
 let socket = null;
 let localStream = null;
 let videoTrack = null;
 let cameraName = "";
 let joined = false;
+let pcs = {}; // director id -> RTCPeerConnection
+
+// A public STUN server is only a fallback for finding our own address;
+// on the same WiFi the phones reach each other directly.
+const RTC_CONFIG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+const PREVIEW_MAX_BITRATE = 500000; // 500 kbps is plenty for a monitor preview
+const PREVIEW_SCALE_DOWN = 2; // send at half the captured resolution
 
 const statusEl = document.getElementById("status");
 const previewEl = document.getElementById("preview");
@@ -46,4 +53,48 @@ joinBtn.addEventListener("click", async () => {
     });
   });
   socket.on("disconnect", () => setStatus("Lost connection to the studio — check WiFi."));
+
+  // A director arrived: open a peer connection and send them our preview.
+  socket.on("director_joined", (msg) => startStreamTo(msg.director_id));
+
+  // Answers and ICE candidates coming back from a director.
+  socket.on("signal", async (msg) => {
+    const pc = pcs[msg.from];
+    if (!pc) return;
+    const data = msg.data || {};
+    try {
+      if (data.type === "answer") {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      } else if (data.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+      }
+    } catch (err) {
+      console.warn("Signal failed:", err);
+    }
+  });
 });
+
+async function startStreamTo(directorId) {
+  if (pcs[directorId] || !videoTrack) return;
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  pcs[directorId] = pc;
+  // Send only video to the director (audio stays in the local recording).
+  // Cap the preview bitrate and resolution: the full-quality clip is
+  // recorded on this phone, the director only needs a monitor feed.
+  const sender = pc.addTrack(videoTrack, localStream);
+  try {
+    const params = sender.getParameters();
+    params.encodings = [{ maxBitrate: PREVIEW_MAX_BITRATE, scaleResolutionDownBy: PREVIEW_SCALE_DOWN }];
+    await sender.setParameters(params);
+  } catch (err) {
+    console.warn("Could not cap preview bitrate:", err);
+  }
+  pc.onicecandidate = (event) => {
+    if (event.candidate) {
+      socket.emit("signal", { to: directorId, data: { candidate: event.candidate } });
+    }
+  };
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  socket.emit("signal", { to: directorId, data: { type: "offer", sdp: pc.localDescription } });
+}
