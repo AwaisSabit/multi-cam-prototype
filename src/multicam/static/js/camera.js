@@ -166,6 +166,7 @@ function startRecording() {
   mediaRecorder.start(1000);
   recording = true;
   recBtn.textContent = "■ Stop recording";
+  document.getElementById("rec-dot").style.display = "inline";
   setStatus("● Recording locally in full quality…");
   if (socket) socket.emit("camera_status", { recording: true });
 }
@@ -175,6 +176,7 @@ function stopRecording() {
   mediaRecorder.stop();
   recording = false;
   recBtn.textContent = "● Start recording";
+  document.getElementById("rec-dot").style.display = "none";
   setStatus("Saving the clip on this phone…");
   if (socket) socket.emit("camera_status", { recording: false });
 }

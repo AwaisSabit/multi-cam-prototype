@@ -111,6 +111,16 @@ function updateCard(cameraId) {
     state.className = "state";
   }
   card.classList.toggle("live", programId === cameraId);
+  updateRecCount();
+}
+
+function updateRecCount() {
+  const ids = Object.keys(recording);
+  const count = ids.filter((id) => recording[id]).length;
+  const el = document.getElementById("rec-count");
+  el.textContent = ids.length ? "● " + count + " of " + ids.length + " recording" : "";
+  el.style.color = count ? "#f66" : "#aaa";
+  el.style.fontWeight = count ? "bold" : "normal";
 }
 
 function setProgram(cameraId) {
